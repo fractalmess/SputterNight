@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Manufacturing Traveller</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --navy:#1F3864;
+  --steel:#2E5395;
+  --header-blue:#4472C4;
+  --light-blue:#D9E2F3;
+  --yellow:#FFF2CC;
+  --grey:#F2F2F2;
+  --border:#C9CFD8;
+  --border-dark:#8996A8;
+  --text:#1F2429;
+  --text-dim:#5B6472;
+  --green:#2E7D46;
+  --red:#B4232C;
+  --sans:'Inter',sans-serif;
+  --mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;background:#EEF1F5;color:var(--text);font-family:var(--sans);
+  min-height:100vh;
+}
+
+/* ---------- top bar ---------- */
+header.topbar{
+  background:var(--navy);color:#fff;padding:14px 26px;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+}
+header.topbar h1{font-size:17px;margin:0;font-weight:800;letter-spacing:.01em;}
+header.topbar .sub{font-size:11.5px;color:#B9C6E0;font-family:var(--mono);margin-top:2px;}
+.btn{
+  border:1px solid transparent;border-radius:6px;padding:9px 16px;font-size:13px;font-weight:600;
+  cursor:pointer;font-family:var(--sans);transition:opacity .12s, background .12s;
+}
+.btn.primary{background:#fff;color:var(--navy);}
+.btn.primary:hover{opacity:.88;}
+.btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.4);}
+.btn.ghost:hover{background:rgba(255,255,255,.12);}
+.btn.subtle{background:var(--light-blue);color:var(--navy);}
+.btn.subtle:hover{opacity:.85;}
+.btn.danger{background:#fff;color:var(--red);border-color:var(--red);}
+.btn.danger:hover{background:#FBEAEA;}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+
+main{max-width:1080px;margin:0 auto;padding:26px 22px 80px;}
+
+/* ---------- list view ---------- */
+.toolrow{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap;}
+input.search{
+  flex:1;min-width:180px;padding:10px 12px;border:1px solid var(--border-dark);border-radius:6px;
+  font-family:var(--sans);font-size:13.5px;background:#fff;
+}
+.unitcard{
+  background:#fff;border:1px solid var(--border);border-radius:8px;padding:16px 18px;margin-bottom:10px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  cursor:pointer;transition:border-color .12s, box-shadow .12s;
+}
+.unitcard:hover{border-color:var(--steel);box-shadow:0 2px 10px rgba(31,56,100,.08);}
+.unitcard .info{display:flex;flex-direction:column;gap:2px;}
+.unitcard .name{font-weight:700;font-size:14.5px;}
+.unitcard .meta{font-size:12px;color:var(--text-dim);font-family:var(--mono);}
+.unitcard .right{display:flex;align-items:center;gap:8px;}
+.unitcard .saved{font-size:11px;color:var(--text-dim);font-family:var(--mono);text-align:right;}
+.btn.small{padding:7px 12px;font-size:12px;}
+input.fileimport{display:none;}
+.toast{
+  position:fixed;bottom:20px;right:20px;background:var(--navy);color:#fff;padding:12px 18px;
+  border-radius:6px;font-size:13px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);
+  z-index:50;opacity:0;transform:translateY(8px);transition:opacity .18s, transform .18s;pointer-events:none;
+}
+.toast.show{opacity:1;transform:translateY(0);}
+.emptystate{
+  text-align:center;padding:60px 20px;color:var(--text-dim);
+}
+.emptystate .big{font-size:15px;font-weight:600;margin-bottom:6px;color:var(--text);}
+
+/* ---------- editor ---------- */
+.editorbar{
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px;
+  background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px 14px;
+}
+.editorbar .status{font-size:12px;color:var(--text-dim);font-family:var(--mono);margin-left:auto;}
+
+.doc{background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.titleblock{background:var(--navy);color:#fff;padding:22px 26px;}
+.titleblock h2{margin:0;font-size:20px;font-weight:800;letter-spacing:.01em;}
+.metafields{padding:18px 26px;display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;background:var(--light-blue);}
+@media(max-width:640px){.metafields{grid-template-columns:1fr;}}
+.field-inline label{display:block;font-size:11.5px;font-weight:700;color:var(--navy);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em;}
+.field-inline input, .field-inline textarea{
+  width:100%;padding:9px 10px;border:1px solid var(--border-dark);border-radius:5px;
+  background:var(--yellow);font-family:var(--sans);font-size:13.5px;color:var(--text);
+}
+.field-inline textarea{resize:vertical;min-height:44px;}
+
+section.tsec{border-top:2px solid var(--border);}
+.sechead{
+  background:var(--steel);color:#fff;padding:11px 26px;font-weight:700;font-size:13px;
+  letter-spacing:.03em;text-transform:uppercase;
+}
+.secbody{padding:18px 26px;}
+.subhead{font-size:12.5px;font-weight:700;color:var(--navy);margin:4px 0 10px;text-transform:uppercase;letter-spacing:.03em;}
+.note{font-size:11.5px;color:var(--text-dim);font-style:italic;margin-bottom:10px;}
+
+/* generic row of label+entry (non-table) */
+.checkrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);}
+.checkrow:last-child{border-bottom:none;}
+.checkrow .clabel{flex:1;font-size:13px;font-weight:600;}
+.checkgroup{display:flex;gap:18px;align-items:center;flex-wrap:wrap;}
+.checkgroup .mini{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--text-dim);}
+
+.chk{
+  width:22px;height:22px;flex-shrink:0;border:1.5px solid var(--border-dark);border-radius:4px;
+  background:#fff;cursor:pointer;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);color:var(--navy);
+}
+.chk.on{background:var(--light-blue);border-color:var(--navy);font-weight:700;}
+
+/* dynamic tables */
+.dtable{width:100%;border-collapse:collapse;margin-bottom:8px;}
+.dtable th{
+  background:var(--header-blue);color:#fff;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;
+  padding:8px 6px;text-align:center;font-weight:700;border:1px solid #3A5FA8;
+}
+.dtable td{border:1px solid var(--border);padding:3px;text-align:center;vertical-align:middle;}
+.dtable tr:nth-child(even) td{background:var(--grey);}
+.dtable input{
+  width:100%;border:1px solid transparent;background:transparent;padding:6px 5px;font-size:12.5px;
+  font-family:var(--sans);text-align:center;border-radius:3px;
+}
+.dtable input:focus{outline:none;border-color:var(--steel);background:#fff;}
+.dtable .rowdel{background:none;border:none;color:var(--border-dark);cursor:pointer;font-size:13px;padding:4px;}
+.dtable .rowdel:hover{color:var(--red);}
+.tablebtns{display:flex;gap:8px;margin-bottom:18px;}
+
+/* shipping */
+.radiorow{display:flex;gap:20px;align-items:center;margin-bottom:12px;}
+.radiorow label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;}
+
+footer.appfoot{
+  max-width:1080px;margin:20px auto 0;padding:0 22px;color:var(--text-dim);font-size:11.5px;font-family:var(--mono);
+}
+
+/* ---------- print ---------- */
+@media print{
+  body{background:#fff;}
+  header.topbar, .editorbar, .tablebtns, .rowdel, footer.appfoot{display:none !important;}
+  main{max-width:100%;padding:0;}
+  .doc{border:none;border-radius:0;}
+  section.tsec{page-break-inside:avoid;}
+  .titleblock{page-break-after:avoid;}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div>
+    <h1>MANUFACTURING TRAVELLER</h1>
+    <div class="sub" id="topSub">unit manager</div>
+  </div>
+  <div id="topActions"></div>
+</header>
+
+<main id="main"></main>
+<footer class="appfoot" id="appfoot"></footer>
+
+<script>
+/* ============================================================
+   Column defs
+   ============================================================ */
+const PARTS_COLS = [
+  {key:"part_no", label:"Part #", w:"10%"},
+  {key:"description", label:"Description", w:"26%"},
+  {key:"qty", label:"Qty", w:"7%"},
+  {key:"ordered", label:"Ordered", type:"check", w:"9%"},
+  {key:"received", label:"Received", type:"check", w:"9%"},
+  {key:"notes", label:"Notes", w:"remainder"},
+];
+const FPI_COLS = [
+  {key:"fpi", label:"FPI", w:"7%"},
+  {key:"case", label:"Case", w:"9%"},
+  {key:"torque", label:"Torque", w:"9%"},
+  {key:"lowest_before", label:"Lowest Poss. Order Before Anneal", w:"11%"},
+  {key:"orders_before", label:"# Orders Before Anneal", w:"9%"},
+  {key:"lowest_after", label:"Lowest Poss. Orders After Anneal", w:"11%"},
+  {key:"orders_after", label:"# Orders After Anneal", w:"9%"},
+  {key:"passed_cal", label:"Passed Spec. Cal?", type:"check", w:"8%"},
+  {key:"passed_val", label:"Passed Spec. Val?", type:"check", w:"8%"},
+  {key:"failed", label:"Failed?", type:"check", w:"7%"},
+  {key:"why", label:"If So, Why", w:"remainder"},
+];
+const CAL_VAL_COLS = [
+  {key:"fpi", label:"FPI #", w:"12%"},
+  {key:"file_ref", label:"File / Reference (digital)", w:"remainder"},
+  {key:"file_attached", label:"File Attached", type:"check", w:"12%"},
+  {key:"reviewed", label:"Reviewed", type:"check", w:"12%"},
+  {key:"passed", label:"Passed", type:"check", w:"12%"},
+];
+const FOLLOWUP_COLS = [
+  {key:"date", label:"Date", w:"12%"},
+  {key:"type", label:"Type", w:"18%"},
+  {key:"description", label:"Description", w:"remainder"},
+  {key:"owner", label:"Owner", w:"14%"},
+  {key:"status", label:"Status", w:"14%"},
+];
+
+function blankTraveller(){
+  return {
+    meta:{customer_name:"",unit_order:"",serial_number:"",objective_lens_size:"",add_ons:""},
+    section1:{bom_file:"",bom_attached:false,parts:[]},
+    section2:{fpi_rows:[]},
+    section3:{cal_rows:[]},
+    section4:{val_rows:[]},
+    section5:{case_contamination:false,loose_hardware:false,objective:false,
+      validation_avian:false,validation_small:false,validation_large:false,
+      coc_rma:false,customer_download:false,packing_list:false,tracker_updated:false},
+    section6:{shipping_type:"Domestic",address:"",contact:""},
+    section7:{followups:[]},
+    created_at:new Date().toISOString(),
+    saved_at:null,
+  };
+}
+
+/* ============================================================
+   Storage helpers
+   ============================================================ */
+const PREFIX = "traveller:";
+function newKey(){
+  const rnd = Math.random().toString(36).slice(2,8);
+  return PREFIX + Date.now().toString(36) + rnd;
+}
+async function listUnits(){
+  try{
+    const res = await window.storage.list(PREFIX, false);
+    if(!res || !res.keys) return [];
+    const records = await Promise.all(res.keys.map(async k=>{
+      try{
+        const r = await window.storage.get(k, false);
+        if(!r) return null;
+        return {key:k, data:JSON.parse(r.value)};
+      }catch(e){ return null; }
+    }));
+    return records.filter(Boolean).sort((a,b)=>{
+      const ta = a.data.saved_at || a.data.created_at || "";
+      const tb = b.data.saved_at || b.data.created_at || "";
+      return tb.localeCompare(ta);
+    });
+  }catch(e){ return []; }
+}
+async function saveUnit(key, data){
+  await window.storage.set(key, JSON.stringify(data), false);
+}
+async function deleteUnit(key){
+  await window.storage.delete(key, false);
+}
+
+/* ============================================================
+   App state / router
+   ============================================================ */
+let view = "list";
+let editingKey = null;
+let editingData = null;
+let unitsCache = [];
+let isDirty = false;
+
+async function goList(force){
+  if(view==='editor' && isDirty && !force){
+    if(!confirm('You have unsaved changes. Leave without saving?')) return;
+  }
+  view = "list";
+  isDirty = false;
+  unitsCache = await listUnits();
+  render();
+}
+function goNew(){
+  view = "editor";
+  editingKey = null;
+  editingData = blankTraveller();
+  isDirty = false;
+  render();
+}
+function goEdit(key, data){
+  view = "editor";
+  editingKey = key;
+  editingData = JSON.parse(JSON.stringify(data));
+  isDirty = false;
+  render();
+}
+window.addEventListener('beforeunload', (e)=>{
+  if(view==='editor' && isDirty){
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+function showToast(msg){
+  let t = document.getElementById('toastEl');
+  if(!t){
+    t = document.createElement('div');
+    t.id = 'toastEl'; t.className = 'toast';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+
+/* ============================================================
+   Render: top bar actions
+   ============================================================ */
+function renderTopActions(){
+  const el = document.getElementById('topActions');
+  const sub = document.getElementById('topSub');
+  if(view === 'list'){
+    sub.textContent = unitsCache.length + (unitsCache.length===1 ? ' unit saved' : ' units saved');
+    el.innerHTML = `<button class="btn primary" id="btnNew">+ New Unit</button>`;
+    document.getElementById('btnNew').onclick = goNew;
+  } else {
+    sub.textContent = editingKey ? 'editing saved unit' : 'unsaved unit';
+    el.innerHTML = `<button class="btn ghost" id="btnBack">&larr; Back to list</button>`;
+    document.getElementById('btnBack').onclick = async ()=>{ await goList(false); };
+  }
+}
+
+/* ============================================================
+   Render: list view
+   ============================================================ */
+function renderList(){
+  const main = document.getElementById('main');
+  let filterVal = document.getElementById('searchBox') ? document.getElementById('searchBox').value : '';
+
+  let html = `<div class="toolrow">
+    <input class="search" id="searchBox" placeholder="Search by customer, unit order #, or serial #..." value="${filterVal.replace(/"/g,'&quot;')}">
+    <button class="btn subtle small" id="btnExportAll">Export All (JSON)</button>
+    <button class="btn subtle small" id="btnImportAll">Import Backup</button>
+    <input type="file" id="importFile" class="fileimport" accept="application/json">
+  </div>`;
+
+  const filtered = unitsCache.filter(u=>{
+    if(!filterVal) return true;
+    const m = u.data.meta || {};
+    const hay = (m.customer_name+' '+m.unit_order+' '+m.serial_number).toLowerCase();
+    return hay.includes(filterVal.toLowerCase());
+  });
+
+  if(filtered.length === 0){
+    html += `<div class="emptystate">
+      <div class="big">${unitsCache.length===0 ? 'No travellers yet' : 'No matches'}</div>
+      <div>${unitsCache.length===0 ? 'Click \u201C+ New Unit\u201D to create the first one.' : 'Try a different search term.'}</div>
+    </div>`;
+  } else {
+    filtered.forEach(u=>{
+      const m = u.data.meta || {};
+      const savedLabel = u.data.saved_at ? new Date(u.data.saved_at).toLocaleString() : 'not yet saved';
+      html += `<div class="unitcard" data-key="${u.key}">
+        <div class="info">
+          <div class="name">${m.customer_name || '(no customer name)'}</div>
+          <div class="meta">Unit Order: ${m.unit_order||'\u2014'} &nbsp;&bull;&nbsp; Serial: ${m.serial_number||'\u2014'}</div>
+        </div>
+        <div class="right">
+          <div class="saved">Last saved<br>${savedLabel}</div>
+          <button class="btn subtle small dupbtn" data-key="${u.key}">Duplicate</button>
+          <button class="btn danger small delbtn" data-key="${u.key}">Delete</button>
+        </div>
+      </div>`;
+    });
+  }
+  main.innerHTML = html;
+
+  document.getElementById('searchBox').addEventListener('input', renderList);
+  document.querySelectorAll('.unitcard').forEach(card=>{
+    card.addEventListener('click', (e)=>{
+      if(e.target.classList.contains('delbtn') || e.target.classList.contains('dupbtn')) return;
+      const key = card.dataset.key;
+      const rec = unitsCache.find(u=>u.key===key);
+      if(rec) goEdit(key, rec.data);
+    });
+  });
+  document.querySelectorAll('.delbtn').forEach(btn=>{
+    btn.addEventListener('click', async (e)=>{
+      e.stopPropagation();
+      const key = btn.dataset.key;
+      const rec = unitsCache.find(u=>u.key===key);
+      const label = rec ? (rec.data.meta.customer_name || rec.data.meta.serial_number || 'this unit') : 'this unit';
+      if(confirm(`Permanently delete traveller for "${label}"?`)){
+        await deleteUnit(key);
+        await goList(true);
+      }
+    });
+  });
+  document.querySelectorAll('.dupbtn').forEach(btn=>{
+    btn.addEventListener('click', async (e)=>{
+      e.stopPropagation();
+      const key = btn.dataset.key;
+      const rec = unitsCache.find(u=>u.key===key);
+      if(!rec) return;
+      const copy = JSON.parse(JSON.stringify(rec.data));
+      copy.meta.serial_number = "";
+      copy.created_at = new Date().toISOString();
+      copy.saved_at = null;
+      goEdit(null, copy);
+      showToast('Duplicated \u2014 serial number cleared, edit and Save to create the new unit');
+    });
+  });
+
+  document.getElementById('btnExportAll').addEventListener('click', doExportAll);
+  document.getElementById('btnImportAll').addEventListener('click', ()=>document.getElementById('importFile').click());
+  document.getElementById('importFile').addEventListener('change', doImportAll);
+}
+
+async function doExportAll(){
+  const records = unitsCache.map(u=>({key:u.key, data:u.data}));
+  const payload = {exported_at:new Date().toISOString(), count:records.length, records};
+  const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `manufacturing_travellers_backup_${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast(`Exported ${records.length} traveller${records.length===1?'':'s'}`);
+}
+
+async function doImportAll(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  try{
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const records = Array.isArray(parsed) ? parsed.map(d=> d.key&&d.data ? d : {key:null,data:d})
+                                            : (parsed.records || []);
+    if(records.length===0){ showToast('No travellers found in that file'); return; }
+    let imported = 0;
+    for(const rec of records){
+      const key = rec.key || newKey();
+      await saveUnit(key, rec.data);
+      imported++;
+    }
+    showToast(`Imported ${imported} traveller${imported===1?'':'s'}`);
+    await goList(true);
+  }catch(err){
+    showToast('Import failed \u2014 file was not valid traveller backup JSON');
+  }
+  e.target.value = '';
+}
+
+/* ============================================================
+   Editor helpers: checkbox + dynamic table
+   ============================================================ */
+function chkHtml(path, checked, id){
+  return `<button type="button" class="chk ${checked?'on':''}" data-path="${path}" id="${id||''}">${checked?'\u2611':'\u2610'}</button>`;
+}
+
+function tableHtml(sectionKey, rowsKey, cols, rows){
+  let html = `<table class="dtable"><thead><tr>`;
+  cols.forEach(c=> html += `<th style="${c.w!=='remainder'?'width:'+c.w:''}">${c.label}</th>`);
+  html += `<th style="width:30px;"></th></tr></thead><tbody>`;
+  rows.forEach((row,i)=>{
+    html += `<tr>`;
+    cols.forEach(c=>{
+      const path = `${sectionKey}.${rowsKey}.${i}.${c.key}`;
+      if(c.type==='check'){
+        html += `<td>${chkHtml(path, !!row[c.key])}</td>`;
+      } else {
+        html += `<td><input type="text" data-path="${path}" value="${(row[c.key]||'').toString().replace(/"/g,'&quot;')}"></td>`;
+      }
+    });
+    html += `<td><button type="button" class="rowdel" data-delrow="${sectionKey}.${rowsKey}.${i}" title="Delete row">&#10005;</button></td></tr>`;
+  });
+  html += `</tbody></table>`;
+  return html;
+}
+
+function getPath(obj, path){
+  return path.split('.').reduce((o,k)=> (o==null?undefined:o[k]), obj);
+}
+function setPath(obj, path, val){
+  const parts = path.split('.');
+  let o = obj;
+  for(let i=0;i<parts.length-1;i++){
+    o = o[parts[i]];
+  }
+  o[parts[parts.length-1]] = val;
+}
+
+/* ============================================================
+   Render: editor view
+   ============================================================ */
+function renderEditor(){
+  const main = document.getElementById('main');
+  const d = editingData;
+
+  let html = `
+    <div class="editorbar">
+      <button class="btn primary" id="btnSave">Save</button>
+      <button class="btn subtle" id="btnSaveNew">Save As New Copy</button>
+      <button class="btn ghost" id="btnPrint" style="color:var(--navy);border-color:var(--border-dark);">Print / Export</button>
+      ${editingKey ? '<button class="btn danger" id="btnDelete">Delete</button>' : ''}
+      <div class="status" id="statusMsg">${d.saved_at ? 'Saved '+new Date(d.saved_at).toLocaleString() : 'Not yet saved'}</div>
+    </div>
+
+    <div class="doc">
+      <div class="titleblock"><h2>MANUFACTURING TRAVELLER</h2></div>
+      <div class="metafields">
+        ${metaField('customer_name','Customer Name')}
+        ${metaField('unit_order','Unit Order #')}
+        ${metaField('serial_number','Serial Number')}
+        ${metaField('objective_lens_size','Objective Lens Size')}
+        <div class="field-inline" style="grid-column:1/-1;">
+          <label>Add-Ons</label>
+          <input type="text" data-path="meta.add_ons" value="${esc(d.meta.add_ons)}">
+        </div>
+      </div>
+
+      <section class="tsec">
+        <div class="sechead">Section 1 &mdash; Build</div>
+        <div class="secbody">
+          <div class="subhead">Bill of Materials (BOM)</div>
+          <div class="checkrow">
+            <div style="flex:2;">
+              <label style="font-size:11.5px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">BOM FILE / REFERENCE (DIGITAL)</label>
+              <input type="text" data-path="section1.bom_file" value="${esc(d.section1.bom_file)}" style="width:100%;padding:8px 10px;border:1px solid var(--border-dark);border-radius:5px;background:var(--yellow);">
+            </div>
+            <div class="clabel" style="text-align:right;">BOM Attached</div>
+            ${chkHtml('section1.bom_attached', d.section1.bom_attached)}
+          </div>
+          <div class="subhead" style="margin-top:16px;">Parts Order Status</div>
+          ${tableHtml('section1','parts',PARTS_COLS,d.section1.parts)}
+          <div class="tablebtns">
+            <button class="btn subtle" data-addrow="section1.parts">+ Add Row</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="tsec">
+        <div class="sechead">Section 2 &mdash; FPI Validation</div>
+        <div class="secbody">
+          <div class="subhead">FPI Tracker</div>
+          ${tableHtml('section2','fpi_rows',FPI_COLS,d.section2.fpi_rows)}
+          <div class="tablebtns">
+            <button class="btn subtle" data-addrow="section2.fpi_rows">+ Add Row</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="tsec">
+        <div class="sechead">Section 3 &mdash; Spectral Calibration</div>
+        <div class="secbody">
+          <div class="note">Repeat one row per FPI that reaches spectral calibration.</div>
+          ${tableHtml('section3','cal_rows',CAL_VAL_COLS,d.section3.cal_rows)}
+          <div class="tablebtns">
+            <button class="btn subtle" data-addrow="section3.cal_rows">+ Add Row</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="tsec">
+        <div class="sechead">Section 4 &mdash; Spectral Validation</div>
+        <div class="secbody">
+          <div class="note">Repeat one row per FPI that reaches spectral validation.</div>
+          ${tableHtml('section4','val_rows',CAL_VAL_COLS,d.section4.val_rows)}
+          <div class="tablebtns">
+            <button class="btn subtle" data-addrow="section4.val_rows">+ Add Row</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="tsec">
+        <div class="sechead">Section 5 &mdash; Outgoing Inspection</div>
+        <div class="secbody">
+          ${inspectRow('section5.case_contamination','Case Contamination:',d.section5.case_contamination)}
+          ${inspectRow('section5.loose_hardware','Loose or Attached Hardware:',d.section5.loose_hardware)}
+          ${inspectRow('section5.objective','Objective:',d.section5.objective)}
+          <div class="checkrow">
+            <div class="clabel">Validation Complete:</div>
+            <div class="checkgroup">
+              <div class="mini">Avian ${chkHtml('section5.validation_avian', d.section5.validation_avian)}</div>
+              <div class="mini">Small ${chkHtml('section5.validation_small', d.section5.validation_small)}</div>
+              <div class="mini">Large ${chkHtml('section5.validation_large', d.section5.validation_large)}</div>
+            </div>
+          </div>
+          ${inspectRow('section5.coc_rma','COC or RMA Complete:',d.section5.coc_rma)}
+          ${inspectRow('section5.customer_download','Customer Download Folder Complete:',d.section5.customer_download)}
+          ${inspectRow('section5.packing_list','Packing List Complete:',d.section5.packing_list)}
+          ${inspectRow('section5.tracker_updated','Tracker Updated:',d.section5.tracker_updated)}
+        </div>
+      </section>
+
+      <section class="tsec">
+        <div class="sechead">Section 6 &mdash; Shipping</div>
+        <div class="secbody">
+          <div class="radiorow">
+            <strong style="font-size:13px;">Shipping Type:</strong>
+            <label><input type="radio" name="shiptype" value="Domestic" data-path="section6.shipping_type" ${d.section6.shipping_type==='Domestic'?'checked':''}> Domestic (US)</label>
+            <label><input type="radio" name="shiptype" value="International" data-path="section6.shipping_type" ${d.section6.shipping_type==='International'?'checked':''}> International</label>
+          </div>
+          <div class="field-inline" style="margin-bottom:12px;">
+            <label>Shipping Address</label>
+            <textarea data-path="section6.address">${esc(d.section6.address)}</textarea>
+          </div>
+          <div class="field-inline">
+            <label>Customer Contact Info</label>
+            <input type="text" data-path="section6.contact" value="${esc(d.section6.contact)}">
+          </div>
+        </div>
+      </section>
+
+      <section class="tsec">
+        <div class="sechead">Section 7 &mdash; Follow Ups</div>
+        <div class="secbody">
+          <div class="note">Drawing updates, redesigns, restock orders, documentation updates, testing abnormalities.</div>
+          ${tableHtml('section7','followups',FOLLOWUP_COLS,d.section7.followups)}
+          <div class="tablebtns">
+            <button class="btn subtle" data-addrow="section7.followups">+ Add Row</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  `;
+  main.innerHTML = html;
+  wireEditorEvents();
+}
+
+function metaField(key,label){
+  return `<div class="field-inline"><label>${label}</label><input type="text" data-path="meta.${key}" value="${esc(editingData.meta[key])}"></div>`;
+}
+function inspectRow(path,label,checked){
+  return `<div class="checkrow"><div class="clabel">${label}</div>${chkHtml(path,checked)}</div>`;
+}
+function esc(v){ return (v||'').toString().replace(/"/g,'&quot;'); }
+
+function wireEditorEvents(){
+  document.querySelectorAll('input[data-path], textarea[data-path]').forEach(el=>{
+    const handler = ()=>{
+      const val = el.type==='radio' ? el.value : el.value;
+      if(el.type==='radio'){ if(el.checked) setPath(editingData, el.dataset.path, val); }
+      else setPath(editingData, el.dataset.path, val);
+      setStatusUnsaved();
+    };
+    el.addEventListener('input', handler);
+    el.addEventListener('change', handler);
+  });
+  document.querySelectorAll('.chk[data-path]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const cur = !!getPath(editingData, btn.dataset.path);
+      setPath(editingData, btn.dataset.path, !cur);
+      btn.classList.toggle('on', !cur);
+      btn.textContent = !cur ? '\u2611' : '\u2610';
+      setStatusUnsaved();
+    });
+  });
+  document.querySelectorAll('[data-addrow]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const [sec,rowsKey] = btn.dataset.addrow.split('.');
+      editingData[sec][rowsKey].push({});
+      renderEditor();
+    });
+  });
+  document.querySelectorAll('[data-delrow]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const parts = btn.dataset.delrow.split('.');
+      const idx = parseInt(parts.pop(),10);
+      const rowsKey = parts.pop();
+      const sec = parts.pop();
+      editingData[sec][rowsKey].splice(idx,1);
+      renderEditor();
+    });
+  });
+
+  document.getElementById('btnSave').addEventListener('click', doSave);
+  document.getElementById('btnSaveNew').addEventListener('click', doSaveAsNew);
+  document.getElementById('btnPrint').addEventListener('click', ()=>window.print());
+  const delBtn = document.getElementById('btnDelete');
+  if(delBtn) delBtn.addEventListener('click', async ()=>{
+    if(confirm('Permanently delete this traveller?')){
+      await deleteUnit(editingKey);
+      isDirty = false;
+      await goList(true);
+    }
+  });
+}
+
+function setStatusUnsaved(){
+  isDirty = true;
+  const s = document.getElementById('statusMsg');
+  if(s) s.textContent = 'Unsaved changes';
+}
+
+async function doSave(){
+  if(!editingKey) editingKey = newKey();
+  editingData.saved_at = new Date().toISOString();
+  await saveUnit(editingKey, editingData);
+  isDirty = false;
+  document.getElementById('statusMsg').textContent = 'Saved ' + new Date(editingData.saved_at).toLocaleString();
+  renderTopActions();
+  showToast('Traveller saved');
+}
+async function doSaveAsNew(){
+  editingKey = newKey();
+  editingData.created_at = new Date().toISOString();
+  editingData.saved_at = new Date().toISOString();
+  await saveUnit(editingKey, editingData);
+  isDirty = false;
+  document.getElementById('statusMsg').textContent = 'Saved as new copy \u2014 ' + new Date(editingData.saved_at).toLocaleString();
+  renderTopActions();
+  showToast('Saved as a new copy');
+}
+
+/* ============================================================
+   Root render + init
+   ============================================================ */
+function render(){
+  renderTopActions();
+  if(view==='list') renderList();
+  else renderEditor();
+  document.getElementById('appfoot').textContent =
+    view==='list' ? 'Data is stored per-browser via this app\u2019s built-in storage.' : '';
+}
+
+(async function init(){
+  await goList();
+})();
+</script>
+</body>
+</html>

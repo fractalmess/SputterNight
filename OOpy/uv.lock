@@ -1,0 +1,19 @@
+version = 1
+revision = 3
+requires-python = ">=3.14"
+
+[manifest]
+members = [
+    "oopy",
+    "oopyv4",
+]
+
+[[package]]
+name = "oopy"
+version = "0.1.0"
+source = { virtual = "." }
+
+[[package]]
+name = "oopyv4"
+version = "0.1.0"
+source = { virtual = "oopyv4" }

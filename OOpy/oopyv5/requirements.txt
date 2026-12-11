@@ -1,0 +1,39 @@
+contourpy==1.3.3
+    # via matplotlib
+cycler==0.12.1
+    # via matplotlib
+et-xmlfile==2.0.0
+    # via openpyxl
+fonttools==4.63.0
+    # via matplotlib
+kiwisolver==1.5.0
+    # via matplotlib
+matplotlib==3.11.1
+    # via oopy
+numpy==2.5.1
+    # via
+    #   contourpy
+    #   matplotlib
+    #   oopy
+    #   pandas
+    #   seabreeze
+openpyxl==3.1.5
+    # via oopy
+packaging==26.2
+    # via matplotlib
+pandas==3.0.5
+    # via oopy
+pillow==12.3.0
+    # via matplotlib
+pyparsing==3.3.2
+    # via matplotlib
+python-dateutil==2.9.0.post0
+    # via
+    #   matplotlib
+    #   pandas
+seabreeze==2.11.0
+    # via oopy
+six==1.17.0
+    # via python-dateutil
+tzdata==2026.3 ; sys_platform == 'emscripten' or sys_platform == 'win32'
+    # via pandas
